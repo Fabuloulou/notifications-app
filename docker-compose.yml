@@ -1,0 +1,29 @@
+services:
+  notifications-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      platforms:
+        - linux/arm64
+        - linux/amd64
+    image: notifications-app:latest
+    container_name: notifications-app
+    restart: always
+    environment:
+      PORT: ${PORT:-80}
+      PUSHOVER_TOKEN: ${PUSHOVER_TOKEN:?PUSHOVER_TOKEN obligatoire}
+      PUSHOVER_USER: ${PUSHOVER_USER:?PUSHOVER_USER obligatoire}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DATA_DIR: /data
+      # Le scheduler s'appuie sur l'horloge locale du Pi (Europe/Paris par défaut)
+      TZ: ${TZ:-Europe/Paris}
+    ports:
+      - "${PORT:-80}:${PORT:-80}"
+    volumes:
+      - ./data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:$${PORT:-80}/api/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

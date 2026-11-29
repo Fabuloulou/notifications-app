@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notifications</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="layout">
+    <nav class="sidebar" id="sidebar">
+      <h1 class="brand">Notifications</h1>
+      <button class="nav-btn active" data-section="create">Création</button>
+      <button class="nav-btn" data-section="library">Bibliothèque</button>
+      <button class="nav-btn" data-section="scheduler">Planificateur</button>
+      <button class="nav-btn" data-section="settings">Réglages</button>
+    </nav>
+    <button class="menu-toggle" id="menuToggle" aria-label="Menu">☰</button>
+    <main class="content">
+
+      <!-- ================= CRÉATION ================= -->
+      <section id="section-create" class="section active">
+        <h2 id="formTitle">Nouveau message</h2>
+        <form id="messageForm" novalidate>
+          <input type="hidden" id="editFile">
+          <div class="field">
+            <label for="title">Titre *</label>
+            <input type="text" id="title" maxlength="250" required>
+            <small class="hint">Max 250 caractères — <span id="titleCount">0</span>/250</small>
+          </div>
+          <div class="field">
+            <label for="body">Contenu (HTML) *</label>
+            <div class="toolbar">
+              <button type="button" data-tag="b" title="Gras"><b>B</b></button>
+              <button type="button" data-tag="i" title="Italique"><i>I</i></button>
+              <button type="button" data-tag="u" title="Souligné"><u>U</u></button>
+              <button type="button" data-tag="font" title="Couleur">🎨</button>
+              <button type="button" data-tag="a" title="Lien">🔗</button>
+            </div>
+            <textarea id="body" rows="6" required></textarea>
+            <small class="hint">Max 1024 octets UTF-8 — Balises: &lt;b&gt; &lt;i&gt; &lt;u&gt; &lt;font color&gt; &lt;a href&gt; — <span id="bodyCount">0</span> octets</small>
+            <div class="preview" id="bodyPreview"></div>
+          </div>
+          <div class="field">
+            <label for="image">Image (JPEG/PNG, max 5 Mo)</label>
+            <input type="file" id="image" accept=".jpg,.jpeg,.png,image/jpeg,image/png">
+            <div class="preview-img" id="imagePreview"></div>
+          </div>
+          <div class="field">
+            <label for="tags">Tags * (PascalCase)</label>
+            <div class="tag-input">
+              <input type="text" id="tagInput" placeholder="Ex: CultureGenerale">
+              <button type="button" id="addTag">Ajouter</button>
+            </div>
+            <div class="tag-list" id="tagList"></div>
+          </div>
+          <div class="field checkbox">
+            <label><input type="checkbox" id="ephemeral"> Message éphémère (supprimé après lecture)</label>
+          </div>
+          <div class="field hidden" id="ttlField">
+            <label for="ttl">Durée de vie (secondes, 60–86400)</label>
+            <input type="number" id="ttl" min="60" max="86400" value="3600">
+          </div>
+          <div class="actions">
+            <button type="submit" class="primary" id="submitBtn">Enregistrer</button>
+            <button type="button" id="cancelEdit" class="hidden">Annuler</button>
+          </div>
+          <p class="form-error" id="formError"></p>
+        </form>
+      </section>
+
+      <!-- ================= BIBLIOTHÈQUE ================= -->
+      <section id="section-library" class="section">
+        <h2>Bibliothèque de messages</h2>
+        <input type="search" id="searchBox" placeholder="Rechercher (titre, tags, contenu)…" class="search">
+        <table class="table" id="messagesTable">
+          <thead>
+            <tr><th>Titre</th><th>Tags</th><th>Image</th><th>Éphémère</th><th>Actions</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <!-- ================= PLANIFICATEUR ================= -->
+      <section id="section-scheduler" class="section">
+        <h2>Planificateur</h2>
+
+        <h3>Envois à heure fixe</h3>
+        <form id="fixedForm" class="card">
+          <input type="hidden" id="fixedId">
+          <div class="row">
+            <label>Message
+              <select id="fixedMessageFile" required></select>
+            </label>
+            <label>Heure
+              <input type="time" id="fixedTime" required>
+            </label>
+            <label>Récurrence
+              <select id="fixedRecurrence">
+                <option value="ONCE">Unique</option>
+                <option value="DAILY">Quotidien</option>
+                <option value="WEEKLY">Hebdomadaire</option>
+              </select>
+            </label>
+            <label class="hidden" id="fixedDaysWrap">Jours (hebdo)
+              <div class="days-checks" id="fixedDays"></div>
+            </label>
+          </div>
+          <div class="actions">
+            <button type="submit" class="primary">Ajouter la règle</button>
+            <button type="button" id="fixedCancel" class="hidden">Annuler</button>
+          </div>
+          <p class="form-error" id="fixedError"></p>
+        </form>
+        <table class="table" id="fixedTable">
+          <thead><tr><th>Message</th><th>Heure</th><th>Récurrence</th><th>Jours</th><th>Actif</th><th>Actions</th></tr></thead>
+          <tbody></tbody>
+        </table>
+
+        <h3>Envois aléatoires par thème</h3>
+        <form id="randomForm" class="card">
+          <input type="hidden" id="randomId">
+          <div class="row">
+            <label>Nom <input type="text" id="randomName" maxlength="100" required></label>
+            <label>Tags du thème
+              <div class="tag-input">
+                <input type="text" id="randomTagInput" placeholder="Tag PascalCase">
+                <button type="button" id="addRandomTag">+</button>
+              </div>
+              <div class="tag-list" id="randomTagList"></div>
+            </label>
+          </div>
+          <div class="weekdays-editor" id="weekdaysEditor"></div>
+          <div class="actions">
+            <button type="submit" class="primary">Ajouter la règle</button>
+            <button type="button" id="randomCancel" class="hidden">Annuler</button>
+          </div>
+          <p class="form-error" id="randomError"></p>
+        </form>
+        <table class="table" id="randomTable">
+          <thead><tr><th>Nom</th><th>Tags</th><th>Actif</th><th>Actions</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <!-- ================= RÉGLAGES ================= -->
+      <section id="section-settings" class="section">
+        <h2>Réglages</h2>
+        <form id="settingsForm" class="card">
+          <div class="row">
+            <label>Priorité Pushover
+              <select id="priority">
+                <option value="-2">-2 (silencieuse)</option>
+                <option value="-1">-1 (discrète)</option>
+                <option value="0">0 (normale)</option>
+                <option value="1">1 (haute)</option>
+              </select>
+            </label>
+            <label>Son
+              <input type="text" id="sound" placeholder="(son par défaut)">
+            </label>
+          </div>
+          <div class="actions"><button type="submit" class="primary">Enregistrer</button></div>
+          <p class="form-error" id="settingsError"></p>
+        </form>
+        <h3>Images orphelines</h3>
+        <p class="hint">Images présentes sans message associé (jamais supprimées automatiquement).</p>
+        <ul id="orphansList" class="orphans"></ul>
+      </section>
+
+    </main>
+  </div>
+  <div class="toast hidden" id="toast"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

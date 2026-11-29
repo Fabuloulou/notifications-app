@@ -19,16 +19,32 @@ Fabriquer, depuis une interface graphique accessible sur le réseau local, des n
 | Stockage | Fichiers JSON individuels par message (`Tag1_Tag2_SeqNum.json`) + dossier `images/`, volume persistant `/data` |
 | Notifications | API REST Pushover : HTML (`html=1`), pièces jointes (multipart, repli Base64), TTL pour les messages éphémères |
 | Résilience | Aucun rattrapage rétroactif (Drop-on-Miss) : un envoi manqué n'est jamais renvoyé en retard |
-| Architecture | Canal de notification abstrait (`NotificationChannel`), Pushover isolé derrière un adapter pour permettre d'autres canaux plus tard (ntfy, Gotify...)
+| Architecture | Canal de notification abstrait (`NotificationChannel`), Pushover isolé derrière un adapter |
 
 ## Organisation du dépôt
 
-- [`SPECIFICATIONS.md`](./SPECIFICATIONS.md) : cahier des charges complet, rédigé comme prompt normatif à destination d'une IA générative chargée de produire le code.
+- [`SPECIFICATIONS.md`](./SPECIFICATIONS.md) : cahier des charges complet.
+- [`src/`](./src) : code source TypeScript (serveur, stockage, scheduler, adapter Pushover, GUI statique).
+- [`Dockerfile`](./Dockerfile) / [`docker-compose.yml`](./docker-compose.yml) : conteneurisation prête à l'emploi.
 
-## État du projet
+## Démarrage rapide
 
-Spécification terminée et validée. Le développement de l'application (sections 1 à 6 de la spécification) est la prochaine étape.
+```bash
+cp .env.example .env   # renseigner PUSHOVER_TOKEN et PUSHOVER_USER
+docker compose up -d --build
+```
+
+L'interface est accessible sur `http://<ip-du-pi>:${PORT}` (défaut 80).
+
+## Développement local
+
+```bash
+npm ci
+npm run build
+npm test        # tests unitaires (node:test)
+npm start       # lance le serveur (nécessite PUSHOVER_TOKEN/PUSHOVER_USER et DATA_DIR)
+```
 
 ## Licence
 
-Usage strictement personnel. Aucune licence open source accordée pour l'instant.
+Usage strictement personnel.

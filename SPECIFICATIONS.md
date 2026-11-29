@@ -23,7 +23,8 @@ L'application est conçue pour un déploiement léger, autonome et continu au se
 
 **Directive d'architecture** : l'IA générative doit fournir un fichier `docker-compose.yml` prêt à l'emploi, garantissant l'isolation des dépendances et la persistance des données.
 
-L'accès à l'interface graphique s'effectue exclusivement depuis le réseau local. L'application écoute sur le port configuré via la variable d'environnement dédiée, en supportant la résolution de nom DNS privée assurée par le serveur PiHole du réseau domestique.
+L'accès à l'interface graphique s'effectue exclusivement dep
+uis le réseau local. L'application écoute sur le port configuré via la variable d'environnement dédiée, en supportant la résolution de nom DNS privée assurée par le serveur PiHole du réseau domestique.
 
 ### 1.3 Spécifications fonctionnelles de la GUI
 
@@ -40,7 +41,8 @@ Chaque champ obéit à des contraintes de validation strictes appliquées côté
 | **Image** | Sélecteur de fichier local | **Optionnel.** Formats JPEG, PNG. Taille maximale de **5 Mo**. | Upload sur le stockage local du serveur. |
 | **Tags** | Champ d'étiquettes | **Obligatoire.** Un ou plusieurs mots-clés en **PascalCase** (ex : `CultureGenerale`, `CitationAuteur`). | Catégorisation des contenus pour la planification thématique. |
 | **Éphémère** | Case à cocher (booléen) | Décochée par défaut. | Active la suppression automatique du message sur l'appareil récepteur après distribution (paramètre `ttl` de Pushover). |
-| **Durée de vie (TTL)** | Champ numérique en secondes | **Affiché et requis uniquement si « Éphémère » est coché.** Entier strictement positif, borné entre 60 et 86 400 secondes. Valeur par défaut proposée : 3600. | Transmis comme paramètre `ttl` à l'API Pushover. |
+| **Durée de vie (TTL)** | Champ numérique en secondes | **Affiché et requis uniquement si « Éphémère » est coché.** Entier strictement positif, borné entre 60 et 86 400 secondes. Valeur par défaut proposée : 3600. | Transmis com
+me paramètre `ttl` à l'API Pushover. |
 
 #### Gestion de la bibliothèque de messages
 
@@ -62,7 +64,8 @@ La vue **Planificateur** offre deux modes d'ordonnancement distincts, activables
   - **Plage horaire et fréquence** : heure de début et heure de fin au sein de laquelle l'application envoie x messages ; seul le **contenu** est aléatoire, les heures d'envoi sont déterministes (voir section 3.2).
   - **Calendrier hebdomadaire** : plage horaire et nombre d'envois configurables indépendamment jour par jour pour chaque jour de la semaine.
 
-## 2. Structuration et stockage local des données
+## 2. Structuration et stockage loca
+l des données
 
 ### 2.1 Schéma et validation du fichier JSON
 
@@ -86,7 +89,8 @@ Tout champ additionnel non spécifié doit être ignoré ou rejeté lors du pars
 | --- | --- | --- | --- |
 | `title` | `string` | **Obligatoire** | Titre de la notification. Longueur maximale de 250 caractères. Ne doit pas être vide. |
 | `body` | `string` | **Obligatoire** | Contenu textuel enrichi (HTML). Longueur maximale de 1024 caractères UTF-8. |
-| `tags` | `string[]` | **Obligatoire** | Au moins un élément. Chaque entrée respecte le format **PascalCase**. |
+| `tags` | `string[]` | **O
+bligatoire** | Au moins un élément. Chaque entrée respecte le format **PascalCase**. |
 | `image_path` | `string \| null` | **Obligatoire** | Chemin relatif vers l'image associée sur le volume local, ou `null` si aucune image. |
 | `ephemeral` | `boolean` | **Obligatoire** | `false` par défaut. Active la distribution avec TTL. |
 | `ttl_seconds` | `number \| null` | **Conditionnel** | Obligatoire (entier 60 à 86 400) si `ephemeral` vaut `true`, sinon `null`. |
@@ -120,7 +124,8 @@ Toutes les images téléchargées via la GUI sont centralisées dans un dossier 
 
 #### Vérification de sécurité et validation à l'upload
 
-| Étape de contrôle | Mécanisme de vérification | Action en cas de non-conformité |
+| Étape de contrôl
+e | Mécanisme de vérification | Action en cas de non-conformité |
 | --- | --- | --- |
 | **Taille du fichier** | Poids binaire, limite stricte à **5 Mo**. | Rejet immédiat avec erreur HTTP **413 Payload Too Large**. |
 | **Type MIME réel** | Inspection des octets magiques (*Magic Bytes*). | Rejet si la signature ne correspond pas exactement à **JPEG** (`FF D8 FF`) ou **PNG** (`89 50 4E 47`). |
@@ -139,7 +144,8 @@ Le moteur de gestion de fichiers élimine toute persistance d'images orphelines 
 
 - **Modification d'image** : si une nouvelle image est téléversée pour un message existant, l'ancien fichier binaire est immédiatement supprimé avant l'écriture du nouveau, y compris si l'extension diffère.
 - **Suppression d'un message** : la suppression depuis la Bibliothèque déclenche une opération atomique purgeant simultanément le fichier JSON et le fichier image référencé par `image_path`.
-- **Bascule vers un message sans image** : le champ `image_path` passe à `null` et le fichier image correspondant est détruit du volume local.
+- **Bascule vers un message sans image** : le champ `image_path` passe à `null` et le fichier image correspondant est détruit du 
+volume local.
 - **Audit au démarrage** : toute image sans fichier JSON associé est journalisée en `WARN` et signalée dans la GUI, mais n'est jamais supprimée automatiquement (décision laissée à l'utilisateur).
 
 ## 3. Moteur de planification et sélection des contenus
@@ -179,7 +185,8 @@ Exemple de configuration :
     "enabled": false,
     "time": "14:00",
     "recurrence": "ONCE",
-    "days": []
+    "d
+ays": []
   }
 ]
 ```
@@ -208,7 +215,8 @@ Le moteur ne doit effectuer **aucun rattrapage rétroactif**. Si le serveur ou l
 
 ### 3.2 Algorithme de sélection aléatoire sur plage horaire
 
-La planification aléatoire par thème déclenche l'envoi de contenus piochés aléatoirement dans un sous-ensemble de la bibliothèque défini par un ou plusieurs tags. **Seul le contenu est aléatoire ; les heures d'envoi sont déterministes.**
+La planification aléatoire par thème déclenche l'envoi de contenus piochés aléatoirement dans un sous-ensemble de la bibliothèque défini p
+ar un ou plusieurs tags. **Seul le contenu est aléatoire ; les heures d'envoi sont déterministes.**
 
 #### Structure centralisée du calendrier thématique
 
@@ -245,7 +253,8 @@ Exemple de configuration :
     "weekdays": {
       "0": { "active": false, "start": "00:00", "end": "00:00", "count": 0 },
       "1": { "active": true, "start": "18:00", "end": "22:00", "count": 2 },
-      "2": { "active": true, "start": "18:00", "end": "22:00", "count": 2 },
+      "2": { "active": true, "start": "18:00", "end"
+: "22:00", "count": 2 },
       "3": { "active": true, "start": "18:00", "end": "22:00", "count": 2 },
       "4": { "active": true, "start": "18:00", "end": "22:00", "count": 2 },
       "5": { "active": true, "start": "18:00", "end": "23:00", "count": 3 },
@@ -280,7 +289,8 @@ Pour chaque règle active, le moteur maintient un historique de tirage `random_h
 Comportement du tirage :
 
 1. À chaque déclenchement, le moteur identifie les messages éligibles (portant au moins un tag de la règle), puis **exclut** ceux déjà présents dans `sent`.
-2. Il pioche uniformément un message parmi les éligibles non servis et tente l'envoi. Le message est **consommé dès la tentative** : son nom de fichier est ajouté à `sent` (écriture immédiate sur disque) que l'envoi ait réussi ou échoué, conformément à la politique sans rattrapage (un envoi raté n'est jamais re-tiré).
+2. Il pioche uniformément un message parmi les éligibles non servis et tente l'envoi. Le message est **consommé dès la tentative** :
+ son nom de fichier est ajouté à `sent` (écriture immédiate sur disque) que l'envoi ait réussi ou échoué, conformément à la politique sans rattrapage (un envoi raté n'est jamais re-tiré).
 3. **Remise à zéro** : si tous les messages éligibles ont déjà été servis, le tableau `sent` est vidé et un nouveau cycle démarre. Le premier tirage du nouveau cycle ne doit pas retomber sur le dernier message envoyé du cycle précédent si le pool comporte plus d'un élément.
 4. Si le pool éligible est vide (aucun message ne porte les tags de la règle), l'anomalie est journalisée en `WARN` une seule fois par jour de déclenchement et aucun envoi n'a lieu.
 
@@ -309,7 +319,8 @@ Paramètres transmis :
 | `html` | Constante `1` | Toujours actif : le corps est stocké en HTML. |
 | `priority` | Réglage global `settings.json` | Valeur par défaut `0`. Voir section 4.3. |
 | `sound` | Réglage global `settings.json` | Vide = son par défaut de l'utilisateur. |
-| `ttl` | Champ `ttl_seconds` du message | Uniquement si `ephemeral: true`. Ignoré par Pushover pour `priority=2`, ce que l'application n'utilise pas. |
+| `ttl` | Champ `ttl_seconds` du message | Uniquement si `ephemeral: true`. Ignoré par Pushover
+ pour `priority=2`, ce que l'application n'utilise pas. |
 | `attachment` / `attachment_base64` | Champ `image_path` | Voir section 4.2. |
 
 **Directive de formatage** : l'application n'applique aucune transformation au corps HTML en dehors de la validation des balises autorisées (`<b>`, `<i>`, `<u>`, `<font color="...">`, `<a href="...">`) lors de la saisie. Toute balise ou attribut non autorisé doit être rejeté côté GUI avant sauvegarde (liste blanche stricte côté serveur également).
@@ -332,7 +343,8 @@ Un fichier `settings.json` dans le répertoire de données centralise les param�
 
 | Champ | Type | Défaut | Rôle |
 | --- | --- | --- | --- |
-| `priority` | `number` | `0` | Priorité Pushover appliquée à tous les envois. Valeurs autorisées : `-2`, `-1`, `0`, `1`. La valeur `2` (emergency) est **interdite** pour cette application. |
+| `priority` | `number` | `0` | Priorité Pushover appliquée à tous les envois. Valeurs autorisées : `-2`, `-1`, `0`, `1`. La valeur `2` (emergency) est **inter
+dite** pour cette application. |
 | `sound` | `string` | `""` | Son de notification. Vide = son par défaut de l'utilisateur Pushover. |
 
 Ces paramètres sont éditables depuis un écran **Réglages** de la GUI et appliqués à l'ensemble des envois (heure fixe et aléatoires), sans override par message.
@@ -367,7 +379,8 @@ Ces paramètres sont éditables depuis un écran **Réglages** de la GUI et appl
 
 **Journalisation** : moteur de logs structurés (type **pino** ou **winston**), sortie JSON sur `stdout` (collectés par le driver de logs Docker), niveau piloté par `LOG_LEVEL` parmi `ERROR`, `WARN`, `INFO`, `DEBUG`, `TRACE`.
 
-- `ERROR` : échec d'envoi définitif, fichier JSON invalide, volume de données illisible.
+- `ER
+ROR` : échec d'envoi définitif, fichier JSON invalide, volume de données illisible.
 - `WARN` : image orpheline, image manquante à l'envoi, quota proche, tag sans message éligible.
 - `INFO` : envoi réussi (titre, règle déclenchée, statut), démarrage/arrêt du serveur, rechargement de configuration.
 - `DEBUG` / `TRACE` : payload Pushover (hors secrets), identifiant `request` de l'API, décisions du scheduler.
@@ -395,7 +408,8 @@ Contrat imposé :
 ```typescript
 interface NotificationMessage {
   title: string;       // max 250 caractères
-  body: string;        // HTML, max 1024 caractères UTF-8
+  body: string;        // HTML, max 1024 caractères
+ UTF-8
   imagePath: string | null;
   ephemeral: boolean;
   ttlSeconds: number | null;
@@ -418,3 +432,4 @@ interface NotificationChannel {
 - L'implémentation concrète `PushoverAdapter` encapsule : construction du payload, formatage HTML, gestion des pièces jointes (multipart puis repli Base64), retry et parsing des réponses.
 - L'enregistrement des canaux s'effectue au démarrage par **injection de dépendance** ; le canal actif est désigné par la configuration (Pushover par défaut), l'ajout d'un canal futur (ex : ntfy, Gotify) se limitant à une nouvelle classe concrète.
 - Toute la configuration propre à un canal (credentials, endpoints) est fournie par variables d'environnement, jamais écrite dans le volume de données.
+
