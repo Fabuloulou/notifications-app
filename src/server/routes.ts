@@ -146,6 +146,16 @@ export function createApiRouter(deps: ApiDeps): Router {
     res.send(buf);
   }));
 
+  // ---------- Tags existants (messages + thèmes aléatoires) ----------
+  router.get('/tags', asyncHandler(async (_req, res) => {
+    const set = new Set<string>();
+    const list = await deps.messages.list();
+    for (const e of list) for (const t of e.message.tags) set.add(t);
+    const randomRules = await deps.schedules.getRandomSchedule();
+    for (const r of randomRules) for (const t of r.tags) set.add(t);
+    res.json(Array.from(set).sort((a, b) => a.localeCompare(b)));
+  }));
+
   // ---------- Fixed schedule ----------
   router.get('/fixed-schedule', asyncHandler(async (_req, res) => {
     res.json(await deps.schedules.getFixedSchedule());
