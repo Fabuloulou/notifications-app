@@ -47,9 +47,10 @@
             <div class="preview-img" id="imagePreview"></div>
           </div>
           <div class="field">
-            <label for="tags">Tags * (PascalCase)</label>
+            <label for="tags">Tags * (PascalCase — choisir un existant ou en créer un)</label>
             <div class="tag-input">
-              <input type="text" id="tagInput" placeholder="Ex: CultureGenerale">
+              <input type="text" id="tagInput" placeholder="Ex: CultureGenerale" list="existingTags" autocomplete="off">
+              <datalist id="existingTags"></datalist>
               <button type="button" id="addTag">Ajouter</button>
             </div>
             <div class="tag-list" id="tagList"></div>
@@ -58,8 +59,9 @@
             <label><input type="checkbox" id="ephemeral"> Message éphémère (supprimé après lecture)</label>
           </div>
           <div class="field hidden" id="ttlField">
-            <label for="ttl">Durée de vie (secondes, 60–86400)</label>
-            <input type="number" id="ttl" min="60" max="86400" value="3600">
+            <label for="ttl">Durée de vie (60 s à 24 h)</label>
+            <input type="text" id="ttl" value="1h" placeholder="Ex: 30 min, 1h, 2h30, 1 jour" autocomplete="off">
+            <small class="hint" id="ttlHint">= 3600 s</small>
           </div>
           <div class="actions">
             <button type="submit" class="primary" id="submitBtn">Enregistrer</button>
