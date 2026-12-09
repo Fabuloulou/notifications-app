@@ -9,12 +9,17 @@ services:
     image: notifications-app:latest
     container_name: notifications-app
     restart: always
+    # L'appli utilise ~25 Mio à l'état stable. En cas de fuite mémoire lente,
+    # on force un crash précoce (256 Mio) + redémarrage automatique plutôt que
+    # de laisser le tas V8 gonfler jusqu'à la limite par défaut (~2 Go).
+    mem_limit: 512m
     environment:
       PORT: ${PORT:-80}
       PUSHOVER_TOKEN: ${PUSHOVER_TOKEN:?PUSHOVER_TOKEN obligatoire}
       PUSHOVER_USER: ${PUSHOVER_USER:?PUSHOVER_USER obligatoire}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       DATA_DIR: /data
+      NODE_OPTIONS: --max-old-space-size=256
       # Le scheduler s'appuie sur l'horloge locale du Pi (Europe/Paris par défaut)
       TZ: ${TZ:-Europe/Paris}
     ports:
