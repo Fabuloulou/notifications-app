@@ -68,6 +68,77 @@ function validateBodyClient(body) {
   return null;
 }
 
+// ---------- Durée de vie (saisie naturelle) ----------
+const DURATION_UNITS = [
+  ['j', 86400], ['jour', 86400], ['jours', 86400], ['d', 86400],
+  ['h', 3600], ['heure', 3600], ['heures', 3600],
+  ['min', 60], ['mins', 60], ['minute', 60], ['minutes', 60],
+  ['s', 1], ['sec', 1], ['seconde', 1], ['secondes', 1],
+];
+
+/** "1h30", "2 jours", "45 min", "90" -> secondes (entier) ou null si illisible. */
+function parseDuration(str) {
+  let input = str.trim().toLowerCase().replace(/,/g, '.');
+  if (!input) return null;
+  // Nombre seul = secondes
+  if (/^\d+$/.test(input)) return parseInt(input, 10);
+  // Format compact "1h30" -> "1h 30min" (le nombre nu après 'h' vaut des minutes)
+  input = input.replace(/(\d)h(\d{1,2})(?![a-z0-9])/g, '$1h $2min');
+  let total = 0;
+  let matched = false;
+  const re = /(\d+(?:\.\d+)?)\s*([a-zàâéèêëîïôùûç]+)/g;
+  let m;
+  let consumed = '';
+  while ((m = re.exec(input)) !== null) {
+    const unit = DURATION_UNITS.find(([u]) => u === m[2]);
+    if (!unit) return null;
+    total += parseFloat(m[1]) * unit[1];
+    consumed += m[0];
+    matched = true;
+  }
+  if (!matched) return null;
+  // Vérifie que toute la chaîne a été consommée (hors espaces)
+  if (consumed.replace(/\s/g, '') !== input.replace(/\s/g, '')) return null;
+  return Math.round(total);
+}
+
+/** 3600 -> "1h", 5400 -> "1h30", 90 -> "1min30s", 86400 -> "1j". */
+function formatDuration(sec) {
+  if (sec == null || !Number.isInteger(sec)) return '';
+  let rest = sec;
+  const parts = [];
+  const j = Math.floor(rest / 86400); if (j) { parts.push(j + 'j'); rest -= j * 86400; }
+  const h = Math.floor(rest / 3600); if (h) { parts.push(h + 'h'); rest -= h * 3600; }
+  const m = Math.floor(rest / 60); if (m) { parts.push(m + 'min'); rest -= m * 60; }
+  if (rest || parts.length === 0) parts.push(rest + 's');
+  return parts.join('');
+}
+
+function refreshTtlHint() {
+  const hint = $('#ttlHint');
+  const secs = parseDuration($('#ttl').value);
+  if (secs === null) {
+    hint.textContent = 'Format attendu : ex. 30 min, 1h, 2h30, 1 jour';
+  } else {
+    hint.textContent = `= ${secs} s`;
+  }
+}
+$('#ttl').addEventListener('input', refreshTtlHint);
+
+// ---------- Tags existants ----------
+async function loadTags() {
+  try {
+    const tags = await api('/tags');
+    const dl = $('#existingTags');
+    dl.innerHTML = '';
+    tags.forEach((t) => {
+      const o = document.createElement('option');
+      o.value = t;
+      dl.appendChild(o);
+    });
+  } catch (err) { /* datalist vide si l'API échoue */ }
+}
+
 // ---------- Formulaire message ----------
 function refreshCounts() {
   $('#titleCount').textContent = $('#title').value.length;
@@ -140,6 +211,7 @@ function resetForm() {
   $('#ttlField').classList.add('hidden');
   $('#formError').textContent = '';
   refreshCounts();
+  refreshTtlHint();
 }
 $('#cancelEdit').addEventListener('click', resetForm);
 
@@ -157,8 +229,9 @@ $('#messageForm').addEventListener('submit', async (e) => {
   const ephemeral = $('#ephemeral').checked;
   let ttl = null;
   if (ephemeral) {
-    ttl = parseInt($('#ttl').value, 10);
-    if (!Number.isInteger(ttl) || ttl < 60 || ttl > 86400) { errEl.textContent = 'TTL entre 60 et 86400 requis'; return; }
+    ttl = parseDuration($('#ttl').value);
+    if (ttl === null) { errEl.textContent = 'Durée illisible — ex: 30 min, 1h, 2h30, 1 jour'; return; }
+    if (ttl < 60 || ttl > 86400) { errEl.textContent = 'Durée de vie entre 60 s (1 min) et 86400 s (24 h) requise'; return; }
   }
   const payload = { title, body, tags: state.tags, ephemeral, ttl_seconds: ttl };
 
@@ -179,6 +252,7 @@ $('#messageForm').addEventListener('submit', async (e) => {
     toast('Message enregistré');
     resetForm();
     loadMessages();
+    loadTags();
   } catch (err) {
     errEl.textContent = err.message;
   }
@@ -220,7 +294,7 @@ function renderMessagesTable() {
       tr.querySelector('[data-act=dup]').addEventListener('click', () => duplicateMessage(e));
       tr.querySelector('[data-act=del]').addEventListener('click', async () => {
         if (!confirm(`Supprimer « ${e.message.title} » et son image ?`)) return;
-        try { await api('/messages/' + encodeURIComponent(e.file), { method: 'DELETE' }); toast('Supprimé'); loadMessages(); }
+        try { await api('/messages/' + encodeURIComponent(e.file), { method: 'DELETE' }); toast('Supprimé'); loadMessages(); loadTags(); }
         catch (err) { toast(err.message, true); }
       });
       tbody.appendChild(tr);
@@ -239,7 +313,8 @@ function editMessage(e) {
   state.tags = [...e.message.tags];
   renderTags();
   $('#ephemeral').checked = e.message.ephemeral;
-  $('#ttl').value = e.message.ttl_seconds ?? 3600;
+  $('#ttl').value = formatDuration(e.message.ttl_seconds ?? 3600) || '1h';
+  refreshTtlHint();
   $('#ttlField').classList.toggle('hidden', !e.message.ephemeral);
   $('#imagePreview').innerHTML = e.message.image_path
     ? `<img src="/api/messages/${encodeURIComponent(e.file)}/image" alt="image">` : '';
@@ -259,7 +334,8 @@ function duplicateMessage(e) {
   state.tags = [...e.message.tags];
   renderTags();
   $('#ephemeral').checked = e.message.ephemeral;
-  $('#ttl').value = e.message.ttl_seconds ?? 3600;
+  $('#ttl').value = formatDuration(e.message.ttl_seconds ?? 3600) || '1h';
+  refreshTtlHint();
   $('#ttlField').classList.toggle('hidden', !e.message.ephemeral);
   $('#imagePreview').innerHTML = '';
   $$('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.section === 'create'));
@@ -506,3 +582,4 @@ async function loadOrphans() {
 // ---------- Init ----------
 resetForm();
 loadMessages();
+loadTags();
