@@ -61,7 +61,9 @@ export class SchedulerEngine {
       const mm = String(now.getMinutes()).padStart(2, '0');
       const minuteKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()} ${hh}:${mm}`;
       if (this.lastProcessedMinute === minuteKey) {
-        this.scheduleNext();
+        // Ne PAS appeler scheduleNext() ici : le finally le fait déjà.
+        // L'appeler deux fois créait 2 timers par tick dupliqué, puis une
+        // croissance exponentielle (×2/min) de timers retenus -> OOM heap.
         return;
       }
       this.lastProcessedMinute = minuteKey;
